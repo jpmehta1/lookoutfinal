@@ -42,12 +42,22 @@ export default function AlertsListScreen() {
 
   useEffect(() => {
     loadAlerts();
+    
+    // Auto-refresh every 5 seconds
+    const interval = setInterval(() => {
+      console.log('🔄 Auto-refreshing alerts...');
+      loadAlerts();
+    }, 5000);
+    
+    return () => clearInterval(interval);
   }, []);
 
   const loadAlerts = async () => {
     try {
+      console.log('📋 Alerts Tab: Loading all emergencies...');
       // Fetch real emergencies from backend
       const emergencies = await getAllEmergencies();
+      console.log(`📋 Alerts Tab: Received ${emergencies.length} emergencies:`, emergencies);
       
       // Convert to Alert format
       const alertList: Alert[] = emergencies.map((emergency) => ({
@@ -63,9 +73,10 @@ export default function AlertsListScreen() {
         longitude: emergency.longitude,
       }));
       
+      console.log(`📋 Alerts Tab: Converted to ${alertList.length} alerts`);
       setAlerts(alertList);
     } catch (error) {
-      console.error('Error loading alerts:', error);
+      console.error('❌ Error loading alerts:', error);
       setAlerts([]);
     }
   };

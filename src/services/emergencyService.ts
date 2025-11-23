@@ -67,8 +67,10 @@ export async function createEmergencyEvent(
  */
 export async function getAllEmergencies(): Promise<EmergencyEvent[]> {
   try {
+    console.log('🔍 getAllEmergencies: Fetching from', `${API_BASE_URL}/emergency/all`);
     const token = await getToken();
     if (!token) {
+      console.warn('⚠️ getAllEmergencies: No token available');
       return [];
     }
 
@@ -81,14 +83,17 @@ export async function getAllEmergencies(): Promise<EmergencyEvent[]> {
     });
 
     if (!response.ok) {
-      console.error(`Failed to get all emergencies: ${response.status}`);
+      console.error(`❌ Failed to get all emergencies: ${response.status}`);
+      const errorText = await response.text();
+      console.error('Error details:', errorText);
       return [];
     }
 
     const data = await response.json();
+    console.log(`✅ getAllEmergencies: Received ${Array.isArray(data) ? data.length : 0} emergencies`);
     return Array.isArray(data) ? data : [];
   } catch (error) {
-    console.error('Error getting all emergencies:', error);
+    console.error('❌ Error getting all emergencies:', error);
     return [];
   }
 }

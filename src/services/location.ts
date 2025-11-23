@@ -1,21 +1,48 @@
 /**
- * Location Service - UI-only implementation
- * Mock location service for UI demonstration
+ * Location Service - Real GPS implementation
+ * Gets actual device location
  */
 
+import * as Location from 'expo-location';
+
 /**
- * Get mock current location (UI-only)
+ * Get actual current location from device GPS
  */
 export async function getCurrentLocation(): Promise<{ lat: number; lng: number }> {
-  // Mock location (San Francisco coordinates)
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve({
-        lat: 37.7749,
-        lng: -122.4194,
-      });
-    }, 300);
-  });
+  try {
+    // Request permissions
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      console.warn('Location permission denied, using fallback location');
+      // Fallback to Madison, WI if permission denied
+      return {
+        lat: 43.0731,
+        lng: -89.4012,
+      };
+    }
+
+    // Get actual GPS location
+    const location = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.High,
+    });
+
+    console.log('📍 Got GPS location:', {
+      lat: location.coords.latitude,
+      lng: location.coords.longitude,
+    });
+
+    return {
+      lat: location.coords.latitude,
+      lng: location.coords.longitude,
+    };
+  } catch (error) {
+    console.error('Error getting location:', error);
+    // Fallback to Madison, WI on error
+    return {
+      lat: 43.0731,
+      lng: -89.4012,
+    };
+  }
 }
 
 /**
