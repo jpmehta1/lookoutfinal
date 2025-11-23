@@ -20,6 +20,8 @@ interface EmergencyEvent {
   latitude: number;
   longitude: number;
   created_at: string;
+  transcript?: string;
+  user_name?: string;
 }
 
 /**
@@ -190,18 +192,26 @@ async function showEmergencyNotification(emergency: EmergencyEvent) {
       ? emergency.longitude.toFixed(4) 
       : emergency.longitude || 'unknown';
     
+    const userName = emergency.user_name || `User ${emergency.user_id}`;
+    const transcript = emergency.transcript || 'No message';
+    const body = emergency.transcript 
+      ? `${userName}: "${transcript.substring(0, 100)}${transcript.length > 100 ? '...' : ''}"` 
+      : `${userName} needs help! Location: ${lat}, ${lon}`;
+    
     console.log('📍 Formatted location:', { lat, lon });
     console.log('🔔 Scheduling notification...');
     
     const notificationId = await Notifications.scheduleNotificationAsync({
       content: {
         title: '🚨 Emergency Alert',
-        body: `User ${emergency.user_id || 'Unknown'} needs help! Location: ${lat}, ${lon}`,
+        body: body,
         data: {
           emergency_id: emergency.id,
           user_id: emergency.user_id,
           latitude: emergency.latitude,
           longitude: emergency.longitude,
+          transcript: emergency.transcript,
+          user_name: emergency.user_name,
         },
         sound: true,
         priority: Notifications.AndroidNotificationPriority.HIGH,

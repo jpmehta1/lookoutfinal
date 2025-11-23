@@ -13,6 +13,8 @@ export interface EmergencyEvent {
   latitude: number;
   longitude: number;
   created_at: string;
+  transcript?: string;
+  user_name?: string;
 }
 
 /**
@@ -21,7 +23,9 @@ export interface EmergencyEvent {
  */
 export async function createEmergencyEvent(
   latitude: number,
-  longitude: number
+  longitude: number,
+  transcript?: string,
+  user_name?: string
 ): Promise<EmergencyEvent | null> {
   try {
     const token = await getToken();
@@ -38,6 +42,8 @@ export async function createEmergencyEvent(
       body: JSON.stringify({
         latitude,
         longitude,
+        transcript,
+        user_name,
       }),
     });
 
@@ -53,6 +59,37 @@ export async function createEmergencyEvent(
   } catch (error) {
     console.error('Error creating emergency:', error);
     throw error;
+  }
+}
+
+/**
+ * Get all emergencies for the alerts tab
+ */
+export async function getAllEmergencies(): Promise<EmergencyEvent[]> {
+  try {
+    const token = await getToken();
+    if (!token) {
+      return [];
+    }
+
+    const response = await fetch(`${API_BASE_URL}/emergency/all`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      console.error(`Failed to get all emergencies: ${response.status}`);
+      return [];
+    }
+
+    const data = await response.json();
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.error('Error getting all emergencies:', error);
+    return [];
   }
 }
 

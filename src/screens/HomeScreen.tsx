@@ -127,7 +127,9 @@ export default function HomeScreen() {
       try {
         const emergencyEvent = await createEmergencyEvent(
           location.lat,
-          location.lng
+          location.lng,
+          transcription || undefined,
+          user.displayName || user.email || 'User'
         );
         console.log('✅ Emergency event created in backend:', emergencyEvent);
       } catch (backendError) {

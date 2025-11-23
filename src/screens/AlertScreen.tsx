@@ -23,6 +23,10 @@ import { AlertCircle, MapPin, Clock, X, CheckCircle, Navigation } from 'lucide-r
 
 interface AlertScreenProps {
   alertId: string;
+  latitude?: number;
+  longitude?: number;
+  transcript?: string;
+  userName?: string;
   onDismiss?: () => void;
 }
 
@@ -36,6 +40,7 @@ interface AlertData {
   type: string;
   timestamp: Date;
   active: boolean;
+  transcript?: string;
   notifiedHelpers: Array<{
     uid: string;
     distance: number;
@@ -44,7 +49,7 @@ interface AlertData {
   acceptedBy?: string;
 }
 
-export default function AlertScreen({ alertId, onDismiss }: AlertScreenProps) {
+export default function AlertScreen({ alertId, latitude, longitude, transcript, userName, onDismiss }: AlertScreenProps) {
   const { user } = useAuth();
   const mapRef = useRef<MapView>(null);
   const [alertData, setAlertData] = useState<AlertData | null>(null);
@@ -59,29 +64,23 @@ export default function AlertScreen({ alertId, onDismiss }: AlertScreenProps) {
   const loadAlertData = async () => {
     try {
       setLoading(true);
-      // Mock varied emergency locations in Madison area
-      const mockLocations = [
-        { lat: 43.0731, lng: -89.4012, name: 'State Capitol Emergency' },
-        { lat: 43.0762, lng: -89.3842, name: 'East Side Incident' },
-        { lat: 43.0689, lng: -89.4182, name: 'West Campus Alert' },
-        { lat: 43.0821, lng: -89.3952, name: 'Northside Emergency' },
-        { lat: 43.0654, lng: -89.3912, name: 'Downtown Alert' },
-      ];
       
-      // Select random location based on alertId
-      const locationIndex = parseInt(alertId.slice(-1), 16) % mockLocations.length;
-      const selectedLocation = mockLocations[locationIndex];
+      // Use passed props if available, otherwise use defaults
+      const lat = latitude || 43.0731;
+      const lng = longitude || -89.4012;
+      const name = userName || 'Emergency Alert';
       
       const mockAlertData: AlertData = {
-        requesterId: 'mock_user',
-        requesterName: selectedLocation.name,
+        requesterId: alertId,
+        requesterName: name,
         location: {
-          lat: selectedLocation.lat,
-          lng: selectedLocation.lng,
+          lat: lat,
+          lng: lng,
         },
         type: 'emergency',
         timestamp: new Date(),
         active: true,
+        transcript: transcript,
         notifiedHelpers: [],
         helperCountNotified: 0,
       };
@@ -299,7 +298,22 @@ export default function AlertScreen({ alertId, onDismiss }: AlertScreenProps) {
               <Text style={styles.statLabel}>Accepted</Text>
             </View>
           </View>
+
+          {alertData.transcript && (
+            <View style={styles.transcriptSection}>
+              <Text style={styles.transcriptLabel}>Voice Transcript:</Text>
+              <Text style={styles.transcriptText}>{alertData.transcript}</Text>
+            </View>
+          )}
         </View>
+
+        <TouchableOpacity
+          style={[styles.button, styles.mapsButton]}
+          onPress={() => openGoogleMaps(alertData.location.lat, alertData.location.lng)}
+        >
+          <MapPin size={18} color={Colors.white} strokeWidth={2} />
+          <Text style={styles.buttonText}>Open in Google Maps</Text>
+        </TouchableOpacity>
 
         <View style={styles.buttonContainer}>
           <TouchableOpacity
@@ -475,6 +489,25 @@ const styles = StyleSheet.create({
     color: Colors.textTertiary,
     fontWeight: '600',
   },
+  transcriptSection: {
+    marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: Colors.lilacBorder,
+  },
+  transcriptLabel: {
+    fontSize: Typography.sizes.xs,
+    color: Colors.textTertiary,
+    fontWeight: '600',
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+  transcriptText: {
+    fontSize: Typography.sizes.sm,
+    color: Colors.textSecondary,
+    lineHeight: 20,
+    fontStyle: 'italic',
+  },
   buttonContainer: {
     gap: 12,
   },
@@ -485,6 +518,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 8,
+  },
+  mapsButton: {
+    backgroundColor: Colors.actionCyan,
+    marginBottom: 12,
   },
   acceptButton: {
     backgroundColor: Colors.statusActive,

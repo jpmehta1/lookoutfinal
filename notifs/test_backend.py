@@ -34,6 +34,8 @@ emergency_id_counter = 1
 class CreateEmergencyRequest(BaseModel):
     latitude: float
     longitude: float
+    transcript: Optional[str] = None
+    user_name: Optional[str] = None
 
 
 class EmergencyEvent(BaseModel):
@@ -97,6 +99,8 @@ async def create_emergency(request_body: CreateEmergencyRequest, request: Reques
         "user_id": user_id,
         "latitude": request_body.latitude,
         "longitude": request_body.longitude,
+        "transcript": request_body.transcript or "",
+        "user_name": request_body.user_name or f"User {user_id}",
         "created_at": datetime.utcnow().isoformat() + 'Z'  # UTC with Z suffix
     }
     
@@ -153,6 +157,21 @@ async def get_recent_emergencies(request: Request, since: Optional[str] = None):
         print(f"   ✅ Including emergency: {emergency['id']}")
     
     print(f"🎯 Returning {len(result)} emergencies")
+    return result
+
+
+@app.get("/emergency/all")
+async def get_all_emergencies(request: Request):
+    """
+    Get all emergencies for the alerts tab.
+    Returns ALL emergencies including the user's own.
+    """
+    print("\n🔍 GET /emergency/all called")
+    
+    # Return all emergencies, most recent first
+    result = sorted(emergencies_db, key=lambda x: x["created_at"], reverse=True)
+    
+    print(f"🎯 Returning {len(result)} total emergencies")
     return result
 
 

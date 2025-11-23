@@ -18,6 +18,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import AlertScreen from '@/src/screens/AlertScreen';
 import { Colors, Typography } from '@/constants/colors';
 import { AlertCircle, MapPin, Clock, ChevronRight } from 'lucide-react-native';
+import { getAllEmergencies, EmergencyEvent } from '@/src/services/emergencyService';
 
 interface Alert {
   id: string;
@@ -28,6 +29,8 @@ interface Alert {
   active: boolean;
   severity?: 'low' | 'medium' | 'high' | 'critical';
   messagePreview?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export default function AlertsListScreen() {
@@ -42,30 +45,29 @@ export default function AlertsListScreen() {
   }, []);
 
   const loadAlerts = async () => {
-    // Mock alerts with Madison, Wisconsin locations
-    const mockAlerts: Alert[] = [
-      {
-        id: '1',
-        requesterName: 'Emergency Alert',
+    try {
+      // Fetch real emergencies from backend
+      const emergencies = await getAllEmergencies();
+      
+      // Convert to Alert format
+      const alertList: Alert[] = emergencies.map((emergency) => ({
+        id: emergency.id.toString(),
+        requesterName: emergency.user_name || `User ${emergency.user_id}`,
         type: 'emergency',
-        distance: 1.2,
-        timestamp: new Date(),
+        distance: 0, // TODO: Calculate actual distance from user location
+        timestamp: new Date(emergency.created_at),
         active: true,
         severity: 'critical',
-        messagePreview: 'User whispered: "locked in closet, someone has a gun"',
-      },
-      {
-        id: '2',
-        requesterName: 'Medical Emergency',
-        type: 'medical',
-        distance: 2.5,
-        timestamp: new Date(Date.now() - 300000),
-        active: true,
-        severity: 'high',
-        messagePreview: 'Need immediate medical assistance',
-      },
-    ];
-    setAlerts(mockAlerts);
+        messagePreview: emergency.transcript || 'No transcript available',
+        latitude: emergency.latitude,
+        longitude: emergency.longitude,
+      }));
+      
+      setAlerts(alertList);
+    } catch (error) {
+      console.error('Error loading alerts:', error);
+      setAlerts([]);
+    }
   };
 
   const onRefresh = async () => {
@@ -95,9 +97,14 @@ export default function AlertsListScreen() {
   };
 
   if (selectedAlert) {
+    const alert = alerts.find(a => a.id === selectedAlert);
     return (
       <AlertScreen
         alertId={selectedAlert}
+        latitude={alert?.latitude}
+        longitude={alert?.longitude}
+        transcript={alert?.messagePreview}
+        userName={alert?.requesterName}
         onDismiss={() => setSelectedAlert(null)}
       />
     );
